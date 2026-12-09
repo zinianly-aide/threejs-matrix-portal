@@ -22,3 +22,10 @@ node lottery/tests/lottery-flow-smoke.cjs
 ```
 
 Three.js distributed under MIT; see vendor/LICENSE. Demo portraits are from a generated sample collage (photos/manifest.json).
+
+## V13: HD display, fair portrait rotation and synchronized split-flap reveal
+- Default adaptive HD, 900p–1440p pixel budget, MSAA requested; native HD mode available. Low-density portraits and subtle curved sphere, no flying cards.
+- Import up to 2000 images locally, four-page texture atlas, randomized fair rotation and approximate exposure coverage. Photos remain in the browser session.
+- Last three digits shown immediately; remaining digits lock right-to-left during countdown. Cached preview portraits cycle every 160 ms and switch to the selected winner at the final digit.
+- Single or five-person demo: `?revealDemo=1` / `?revealDemo=5`. Operator: `?operator=1`. Native HD: `?quality=high&fps=1`. 2000-index simulation: `?demo=2000` (12 synthetic portrait assets repeated).
+- This is a public demo with a simulated pool, not the Windows desktop lottery backend. No real employee data or credentials are included. Formal backend integration and 120Hz acceptance remain pending.

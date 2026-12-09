@@ -35,7 +35,7 @@
       root.LotteryEnter?.onFlowStart?.();
       if(callbacks.onStart)callbacks.onStart(batch.items,batch.prize);
       reveal.play(batch.items,{
-        mode,prize:batch.prize,holdMs:callbacks.holdMs?.(),
+        mode,prize:batch.prize,holdMs:callbacks.holdMs?.(),previewPhotos:callbacks.previewPhotos?.(batch.items)||[],
         onReveal:(items)=>{if(token!==run)return;if(callbacks.onReveal)callbacks.onReveal(items,batch.prize);},
         onComplete:()=>{
           if(token!==run)return;

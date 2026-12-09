@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-export const DEFAULT_TEXT=Object.freeze({words:['喜气洋洋','再创辉煌','星河璀璨','2027','携手共创美好未来'],font:'kai',limit:1600,dwell:10,motion:50});
+export const DEFAULT_TEXT=Object.freeze({words:['喜气洋洋','再创辉煌','星河璀璨','2027','携手共创美好未来'],font:'kai',limit:420,dwell:10,motion:50});
 export const FONT_STACKS={kai:'"Kaiti SC","STKaiti","KaiTi","AR PL UKai CN","Noto Serif CJK SC",serif',hei:'"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',song:'"Songti SC","SimSun","Noto Serif CJK SC",serif',round:'"Yuanti SC","YouYuan","PingFang SC",sans-serif'};
 const cache=new Map();
 export function normalizeText(raw={}){
@@ -8,7 +8,7 @@ export function normalizeText(raw={}){
  if(!words.length||words.length>12)throw Error('请输入 1–12 组文字');
  if(words.some(w=>Array.from(w).length>24))throw Error('每组最多 24 个字符');
  const num=(x,f,lo,hi)=>{const v=Number(x??f);if(!Number.isFinite(v))throw Error('数值无效');return Math.max(lo,Math.min(hi,Math.round(v)))};
- return {words,font:Object.hasOwn(FONT_STACKS,raw.font)?raw.font:'kai',limit:num(raw.limit,1600,500,3000),dwell:num(raw.dwell,10,5,30),motion:num(raw.motion,50,0,100)};
+ return {words,font:Object.hasOwn(FONT_STACKS,raw.font)?raw.font:'kai',limit:num(raw.limit,420,200,600),dwell:num(raw.dwell,10,5,30),motion:num(raw.motion,50,0,100)};
 }
 export function layoutText(word,config){
  const key=JSON.stringify([word,config.font,config.limit]);if(cache.has(key))return cache.get(key);
@@ -46,7 +46,7 @@ export function layoutText(word,config){
  if(pts.length>config.limit)pts=pts.slice(0,config.limit);
  // Shuffle deterministically for visual transitions without changing sampled positions.
  let seed=2027;for(let i=pts.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[pts[i],pts[j]]=[pts[j],pts[i]]}
- const result={points:pts,tile:Math.min(.25,step*scale*.96),rows,width:(r-l+1)*scale,height:(b-top+1)*scale,word};
+ const result={points:pts,tile:Math.min(.42,step*scale*.98),rows,width:(r-l+1)*scale,height:(b-top+1)*scale,word};
  if(cache.size>=48)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
 }
 const groupQ=new T.Quaternion(),localQ=new T.Quaternion(),groupE=new T.Euler(),localE=new T.Euler();

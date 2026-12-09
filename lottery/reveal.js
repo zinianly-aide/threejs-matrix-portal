@@ -19,8 +19,10 @@
     if(!Array.isArray(items)||!items.length||items.length>5)throw new Error('1-5 winners per reveal');
     const settings=MODES[mode]||MODES.normal;
     const ids=items.map(item=>id6(item.id));
-    const steps=[0,1,2].map(index=>({index,at:settings.countdown+index*settings.flip}));
-    const revealAt=settings.countdown+3*settings.flip+180;
+    const interval=Math.min(1000,settings.countdown/3);
+    const duration=Math.min(settings.flip,interval*.8);
+    const steps=[2,1,0].map((index,i)=>{const lockAt=Math.round(settings.countdown-(2-i)*interval);return {index,at:Math.round(lockAt-duration),lockAt,duration:Math.round(duration)};});
+    const revealAt=settings.countdown;
     return {mode,settings,ids,steps,revealAt,totalMs:revealAt+settings.hold};
   }
   function element(tag,className,text) {
@@ -56,7 +58,7 @@
       const tile=element('article','reveal-tile');
       const rank=element('div','reveal-tile-rank',num?`幸运嘉宾 ${num}`:'幸运嘉宾');
       const digits=element('div','reveal-digits');
-      digits.setAttribute('aria-label','六位工号，后三位直接展示，前三位依次上下翻牌');
+      digits.setAttribute('aria-label','六位工号，后三位直接展示，前三位从右向左依次上下翻牌');
       const slots=[];
       for(let i=0;i<6;i++) {
         if(i===3)digits.appendChild(element('span','reveal-divider','·'));
@@ -69,13 +71,21 @@
       const profile=element('div','reveal-profile');
       profile.hidden=true;
       const portrait=element('div','reveal-portrait',(item.name||'星').slice(-1));
-      if(item.photo){portrait.textContent='';const img=element('img','reveal-photo');img.src=item.photo;img.alt='演示头像';portrait.appendChild(img);}
+      if(item.photo){portrait.textContent='';const img=element('img','reveal-photo');img.src=item.photo;img.alt='中奖员工头像';img.onerror=()=>{portrait.replaceChildren();portrait.textContent=(item.name||'星').slice(-1);};portrait.appendChild(img);}
+      const rolling=element('div','reveal-rolling');
+      const rollingPortrait=element('div','reveal-portrait reveal-rolling-portrait');
+      const rollingImage=element('img','reveal-photo');rollingImage.alt='随机轮播头像';rollingImage.hidden=true;
+      const placeholder=element('span','reveal-avatar-placeholder','✦');
+      rollingPortrait.appendChild(placeholder);rollingPortrait.appendChild(rollingImage);
+      rolling.appendChild(rollingPortrait);const rollingInfo=element('div','reveal-profile-text');
+      rollingInfo.appendChild(element('strong','reveal-person','头像轮播中'));
+      rollingInfo.appendChild(element('span','reveal-department','中奖名单已锁定'));rolling.appendChild(rollingInfo);
       const info=element('div','reveal-profile-text');
       info.appendChild(element('strong','reveal-person',item.name||'幸运嘉宾'));
       info.appendChild(element('span','reveal-department',item.department||'演示人员'));
       profile.appendChild(portrait);profile.appendChild(info);
-      tile.appendChild(rank);tile.appendChild(digits);tile.appendChild(profile);
-      return {tile,slots,profile,number};
+      tile.appendChild(rank);tile.appendChild(digits);tile.appendChild(rolling);tile.appendChild(profile);
+      return {tile,slots,profile,number,rolling,rollingImage,placeholder};
     }
     function play(items,options={}) {
       cancel();
@@ -95,28 +105,42 @@
       active=true;
       const ticks=Math.ceil(current.settings.countdown/1000);
       for(let x=1;x<ticks;x++)schedule(x*1000,()=>{countdown.textContent=String(ticks-x);countdown.classList.remove('pop');void countdown.offsetWidth;countdown.classList.add('pop');});
-      schedule(current.settings.countdown,()=>{countdown.hidden=true;subtitle.textContent='后三位已揭晓 · 前三位依次翻牌';});
-      current.steps.forEach(({index,at})=>schedule(at,()=>{
-        prepared.forEach(({slots,number})=>{
-          const slot=slots[index];
-          slot.querySelector('.digit-back').textContent=number[index];
-          slot.classList.add('flipping');
-          slot.setAttribute('aria-label',`第 ${index+1} 位：${number[index]}`);
+      // Preview-only portraits. Winner records remain immutable throughout.
+      const winnerPhotos=new Set(items.map(x=>x.photo).filter(Boolean));
+      const pool=[...new Set((Array.isArray(options.previewPhotos)?options.previewPhotos:[]).filter(x=>typeof x==='string'&&x&&!winnerPhotos.has(x)))];
+      const last=prepared.map(()=>-1);
+      function roll(){
+        const used=new Set();
+        prepared.forEach(({rollingImage,placeholder},i)=>{
+          if(!pool.length)return;
+          let k=Math.floor(Math.random()*pool.length);
+          for(let j=0;j<pool.length;j++){if((pool.length===1||k!==last[i])&&(!used.has(k)||pool.length<prepared.length))break;k=(k+1)%pool.length;}
+          last[i]=k;used.add(k);rollingImage.src=pool[k];rollingImage.hidden=false;placeholder.hidden=true;
         });
-      }));
-      current.steps.forEach(({index,at})=>schedule(at+(current.mode==='grand'?630:current.mode==='quick'?230:470),()=>{
-        prepared.forEach(({slots,number})=>{
-          slots[index].querySelector('.digit-front').textContent=number[index];
-          slots[index].classList.remove('flipping');
-          slots[index].classList.add('revealed');
+      }
+      roll();for(let at=160;at<current.revealAt;at+=160)schedule(at,roll);
+      current.steps.forEach(({index,at,lockAt,duration})=>{
+        schedule(at,()=>{
+          prepared.forEach(({slots,number})=>{
+            const slot=slots[index];slot.style?.setProperty('--flip-duration',duration+'ms');
+            slot.querySelector('.digit-back').textContent=number[index];
+            slot.classList.add('flipping');
+          });
         });
-      }));
+        schedule(lockAt,()=>{
+          prepared.forEach(({slots,number})=>{
+            const slot=slots[index];slot.querySelector('.digit-front').textContent=number[index];
+            slot.classList.remove('flipping');slot.classList.add('revealed');
+            slot.setAttribute('aria-label',`第 ${index+1} 位：${number[index]}`);
+          });
+        });
+      });
       schedule(current.revealAt,()=>{
+        countdown.hidden=true;
         subtitle.textContent=items.length>1?`${items.length} 位幸运嘉宾同时揭晓`:'恭喜这位幸运嘉宾';host.classList.add('celebrate');
-        prepared.forEach(({profile,slots})=>{
+        prepared.forEach(({profile,rolling,slots})=>{
           slots.forEach(slot=>slot.classList.add('revealed'));
-          profile.hidden=false;
-          profile.classList.add('in');
+          rolling.hidden=true;profile.hidden=false;profile.classList.add('in');
         });
         if(options.onReveal)options.onReveal(items);
       });
