@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {createMeter} from './perf-meter.js?v=6.1';
 import {DEFAULT_TEXT,normalizeText,textCode} from './starlight/custom-text.js?v=10';
-import {createStarlight} from './starlight/scene-module.js?v=12';
+import {createStarlight} from './starlight/scene-module.js?v=13.1';
 import {createRotation} from './avatar-rotation.js?v=12';
 const p=new URLSearchParams(location.search), clean=p.has('clean'), fixed=p.has('t');
 if(clean)document.body.classList.add('clean');
@@ -401,7 +401,7 @@ byId('textImportFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)retu
 if(p.has('text')){const k=Number(p.get('text'));if(star&&Number.isInteger(k)&&k>=1&&k<=star.getTextConfig().config.words.length)previewText(k-1);}
 if(p.has('textconfig')&&star)textPanel.hidden=false;
 if(p.has('operator')&&star)panel.hidden=false;
-if(p.get('shape')==='sphere'&&star){const at=star.getTextConfig().sequence.find(x=>x[1]===4)?.[0]||0;t=STAR_START+at+3;showHold={shape:4};holdClock=at+3;paused=false;holdBtn.textContent='继续切换';}
+if(['sphere','cube','cylinder'].includes(p.get('shape'))&&star){const shape={sphere:4,cube:5,cylinder:6}[p.get('shape')];const at=star.getTextConfig().sequence.find(x=>x[1]===shape)?.[0]||0;t=STAR_START+at+3;showHold={shape};holdClock=at+3;paused=false;holdBtn.textContent='继续切换';}
 draw();if(p.has('hold')&&star&&!showHold)toggleHold();
 if(quality==='adaptive'&&!refreshLocked&&!fixed){
  const ticks=[];let prev=0;function calibrate(now){if(prev)ticks.push(now-prev);prev=now;

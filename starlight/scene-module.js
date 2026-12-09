@@ -113,7 +113,8 @@ function state(type,i,t,out,quat){
   const k=i%24,row=Math.floor(i/24),phi=k/24*6.283;normal.set(Math.cos(phi),0,Math.sin(phi));out.copy(normal).multiplyScalar(4.22);out.y=(row-2.5)*1.22;
  }else{out.set(0,0,-20);return [.01,.01,0]}
  rot.setFromAxisAngle(shapeAxis,t*.48+.06*Math.sin(t*.75));out.applyQuaternion(rot);normal.applyQuaternion(rot);quat.setFromUnitVectors(zaxis,normal);
- const size=type===4?.82:type===5?.94:.90;return [size,size*.94,1];
+ // V13.1: slightly more breathing room on solid shapes only.
+ const size=type===4?.72:type===5?.82:.79;return [size,size*.94,1];
 }
 const shapeAxis=new T.Vector3(.12,1,.09).normalize();
 let lastT=0,avatarMode=false,avatarCount=0,lastState=null;
